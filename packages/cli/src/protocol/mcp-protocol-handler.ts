@@ -5,7 +5,7 @@
 
 import { createCliLogger } from '@mcp-core/mcp-knot-share';
 
-import type { McpServiceManager, ToolResult } from '@mcp-core/mcp-knot-core';
+import type { CliToolResult, CliToolService } from '../services/stdio-service-manager.js';
 import type { CallToolResult } from '@modelcontextprotocol/server';
 
 /**
@@ -35,7 +35,7 @@ export interface McpError {
 export class McpProtocolHandler {
   private logger = createCliLogger({ component: 'Protocol' });
 
-  constructor(private coreService: McpServiceManager) {}
+  constructor(private coreService: CliToolService) {}
 
   /**
    * 处理list_tools请求
@@ -53,7 +53,7 @@ export class McpProtocolHandler {
       const tools = toolInfos.map((toolInfo) => ({
         name: toolInfo.name,
         description: toolInfo.description || `来自服务器 ${toolInfo.serverId} 的工具`,
-        inputSchema: {
+        inputSchema: toolInfo.inputSchema ?? {
           type: 'object',
           properties: {},
           additionalProperties: true,
@@ -119,7 +119,8 @@ export class McpProtocolHandler {
   /**
    * 格式化工具调用响应
    */
-  private formatToolCallResponse(result: ToolResult, toolName: string): CallToolResult {
+  private formatToolCallResponse(result: CliToolResult, toolName: string): CallToolResult {
+    if (result.mcpResult) return result.mcpResult;
     if (result.success) {
       return {
         content: [

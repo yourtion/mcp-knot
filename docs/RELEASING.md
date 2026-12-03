@@ -23,7 +23,7 @@ pnpm run release:push
 CLI 从自己的 package.json 读取显示版本，无额外手写版本文件。
 
 提交前运行 `release:validate`：完整 lint/format、发布脚本隔离测试、生产构建、
-工作区 TypeScript 检查、全量 Vitest 和四包 tarball 检查。验证失败会恢复版本文件，
+工作区 TypeScript 检查、全量 Vitest、四包 tarball 检查和干净消费项目冒烟。验证失败会恢复版本文件，
 不会提交或打 tag；若验证意外生成其他文件，保留供检查且拒绝提交。
 Git hook/commit/tag 失败时不自动 reset，请检查 `git status`、HEAD 和 tag 后处理；
 若只有 tag 创建失败，可审核版本提交后手动创建相应 annotated tag，再运行 push。
@@ -124,7 +124,14 @@ pnpm run release:push
 pnpm run test:release       # 临时 Git 仓库与模拟 registry，不触碰真实 refs/npm
 pnpm run release:validate  # 全量验证，不提交、不打 tag、不发布
 pnpm run release:dry-run   # 构建四包、pnpm pack 并检查解包产物，不发包
+pnpm run release:smoke     # 另建四个干净消费项目；严格类型与真实本地 stdio echo，不发包
 ```
+
+`release:smoke` 使用 TypeScript 5.8.3、NodeNext、strict、skipLibCheck=false 检查全部
+公开入口，并在普通及 verbose 模式验证打包 CLI 的 initialize/list/call 和 stdout 纯净性。
+四包通过本地 tarball overrides 解析，避免同版本号下误测 registry 旧包；外部依赖从
+registry 正常安装。这组消费项目检查也包含在 `release:validate` 中。
+`release:smoke` 只连接本地 echo fixture，不运行协议攻击或漏洞复现场景。
 
 tarball 检查包含 main/types/bin/全部 exports 的文件存在性、测试文件泄漏、
 workspace 协议转换及内部精确版本，再从解包产物导入 JS 入口、运行 CLI --help/--version。

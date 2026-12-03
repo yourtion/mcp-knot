@@ -45,6 +45,7 @@
     "clean": "pnpm --filter \"@mcp-core/*\" exec rm -rf dist coverage",
     "clean:all": "pnpm clean && rm -rf node_modules packages/*/node_modules backend/node_modules frontend/node_modules",
     "release:dry-run": "pnpm --filter \"./packages/**\" exec rm -rf dist && pnpm build:share && pnpm build:protocol && pnpm build:core && pnpm build:cli && node scripts/check-release-packages.cjs",
+    "release:smoke": "pnpm run release:dry-run && node scripts/check-release-consumers.cjs",
     "typecheck": "pnpm --filter \"!@mcp-core/mcp-knot-web\" -r exec tsc --noEmit && pnpm typecheck:fe",
     "typecheck:fe": "pnpm --filter @mcp-core/mcp-knot-web typecheck",
     "release:prepare": "node scripts/release.cjs prepare",
@@ -52,7 +53,7 @@
     "release:check": "node scripts/release.cjs check",
     "test:release": "node --test scripts/release.test.cjs",
     "test:mutation-runner": "node --test scripts/mutation-runner.test.mjs",
-    "release:validate": "pnpm run check:ci && pnpm run test:release && pnpm run clean && pnpm run build:production && pnpm run typecheck && pnpm test && node scripts/check-release-packages.cjs"
+    "release:validate": "pnpm run check:ci && pnpm run test:release && pnpm run clean && pnpm run build:production && pnpm run typecheck && pnpm test && node scripts/check-release-packages.cjs && node scripts/check-release-consumers.cjs"
   },
   "devDependencies": {
     "@stryker-mutator/core": "10.0.0",
