@@ -56,7 +56,19 @@ function isJsonValue(value: unknown, ancestors = new Set<object>()): boolean {
 
 // Parsing a Zod object drops own __proto__ keys. Validate without rebuilding the
 // object so every original JSON field survives, without assigning prototype keys.
-export const SkillFrontmatterSchema = z.custom<z.infer<typeof FrontmatterValidationSchema>>(
+// Keep the catchall as an intersection instead of expanding it into an object
+// declaration: optional fields include undefined, while JSON values do not.
+// Runtime validation below continues to reject every non-JSON value.
+export type SkillFrontmatter = {
+  name: string;
+  description: string;
+  license?: string;
+  compatibility?: string;
+  metadata?: Record<string, string>;
+  'allowed-tools'?: string;
+} & Record<string, z.core.util.JSONType>;
+
+export const SkillFrontmatterSchema = z.custom<SkillFrontmatter>(
   (value) => isJsonValue(value) && FrontmatterValidationSchema.safeParse(value).success,
   'Invalid Agent Skills frontmatter or non-JSON metadata',
 );
@@ -94,7 +106,6 @@ export const GetSkillResultSchema = z.object({ ...cacheFields, skill: SkillEntry
 export const ListSkillsPayloadSchema = ListSkillsResultSchema.omit({ resultType: true });
 export const GetSkillPayloadSchema = GetSkillResultSchema.omit({ resultType: true });
 
-export type SkillFrontmatter = z.infer<typeof SkillFrontmatterSchema>;
 export type SkillResource = z.infer<typeof SkillResourceSchema>;
 export type SkillEntry = z.infer<typeof SkillEntrySchema>;
 export type StaticSkillEntry = Omit<SkillEntry, 'resources'> & { resources: SkillResource[] };

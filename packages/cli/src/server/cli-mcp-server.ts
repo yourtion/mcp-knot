@@ -1,9 +1,8 @@
 /**
  * CLI MCP服务器实现
- * 使用核心包的McpServiceManager和MCP SDK 的 serveStdio 入口
+ * 使用真实 stdio 上游连接和 MCP SDK 的 serveStdio 入口
  */
 
-import { McpServiceManager } from '@mcp-core/mcp-knot-core';
 import { defaultCompatibilityOptions, InboundProtocolAdapter } from '@mcp-core/mcp-knot-protocol';
 import { createCliLogger } from '@mcp-core/mcp-knot-share';
 import { McpServer } from '@modelcontextprotocol/server';
@@ -11,10 +10,12 @@ import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { z } from 'zod/v4';
 
 import { McpProtocolHandler } from '../protocol/mcp-protocol-handler.js';
+import { StdioServiceManager } from '../services/stdio-service-manager.js';
 
+import type { CliToolService } from '../services/stdio-service-manager.js';
 import type { CliConfig } from '../types/index.js';
 import type { CompatibilityOptions } from '@mcp-core/mcp-knot-protocol';
-import type { CallToolResult } from '@modelcontextprotocol/server';
+import type { CallToolResult, StandardSchemaWithJSON } from '@modelcontextprotocol/server';
 import type { StdioServerHandle } from '@modelcontextprotocol/server/stdio';
 
 /**
@@ -28,7 +29,7 @@ import type { StdioServerHandle } from '@modelcontextprotocol/server/stdio';
 export class CliMcpServer {
   private server: McpServer | null = null;
   private stdioHandle: StdioServerHandle | null = null;
-  private coreService: McpServiceManager | null = null;
+  private coreService: CliToolService | null = null;
   private protocolHandler: McpProtocolHandler | null = null;
   private config: CliConfig | null = null;
   private compat: CompatibilityOptions = defaultCompatibilityOptions;
@@ -79,8 +80,8 @@ export class CliMcpServer {
   /**
    * 创建服务管理器（可被测试覆盖）
    */
-  private createServiceManager(): McpServiceManager {
-    return new McpServiceManager();
+  private createServiceManager(): CliToolService {
+    return new StdioServiceManager();
   }
 
   /**
@@ -266,10 +267,24 @@ export class CliMcpServer {
           toolInfo.name,
           {
             description: toolInfo.description || `来自服务器 ${toolInfo.serverId} 的工具`,
-            inputSchema: z.object({
-              // 使用通用的输入模式，允许任意参数
-              args: z.record(z.string(), z.unknown()).optional(),
-            }),
+            inputSchema: toolInfo.inputSchema
+              ? ({
+                  '~standard': {
+                    version: 1,
+                    vendor: 'mcp-knot-upstream',
+                    validate: (value: unknown) =>
+                      value !== null && typeof value === 'object' && !Array.isArray(value)
+                        ? { value: value as Record<string, unknown> }
+                        : { issues: [{ message: 'Tool arguments must be an object' }] },
+                    jsonSchema: {
+                      input: () => toolInfo.inputSchema!,
+                      output: () => toolInfo.inputSchema!,
+                    },
+                  },
+                } satisfies StandardSchemaWithJSON<Record<string, unknown>>)
+              : z.object({
+                  args: z.record(z.string(), z.unknown()).optional(),
+                }),
           },
           toolHandler,
         );

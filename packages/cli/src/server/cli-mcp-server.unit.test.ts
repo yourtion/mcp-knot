@@ -45,8 +45,8 @@ const mockServiceManager = {
 };
 
 // Mock 核心包
-vi.mock('@mcp-core/mcp-knot-core', () => ({
-  McpServiceManager: vi.fn(function (this: Record<string, unknown>) {
+vi.mock('../services/stdio-service-manager.js', () => ({
+  StdioServiceManager: vi.fn(function (this: Record<string, unknown>) {
     Object.assign(this, mockServiceManager);
   }),
 }));
@@ -77,12 +77,13 @@ vi.mock('@modelcontextprotocol/server/stdio', () => ({
   serveStdio: vi.fn().mockReturnValue(mockStdioHandle),
 }));
 
-import { McpServiceManager } from '@mcp-core/mcp-knot-core';
 import { McpServer } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 
 // 导入要测试的类
 import { CliMcpServer } from './cli-mcp-server';
+
+import type { CliToolService } from '../services/stdio-service-manager.js';
 
 describe('CliMcpServer', () => {
   let server: CliMcpServer;
@@ -262,7 +263,7 @@ describe('CliMcpServer', () => {
       vi.spyOn(
         failingServer as unknown as CliMcpServerInternals,
         'createServiceManager',
-      ).mockReturnValue(failingServiceManager as unknown as McpServiceManager);
+      ).mockReturnValue(failingServiceManager as unknown as CliToolService);
 
       await expect(failingServer.initialize(mockConfig)).rejects.toThrow('初始化失败');
 
@@ -303,7 +304,7 @@ describe('CliMcpServer', () => {
       vi.spyOn(
         localServer as unknown as CliMcpServerInternals,
         'createServiceManager',
-      ).mockReturnValue(mockServiceManager as unknown as McpServiceManager);
+      ).mockReturnValue(mockServiceManager as unknown as CliToolService);
       await localServer.initialize(mockConfig, compat);
       await localServer.start();
 
@@ -347,7 +348,7 @@ describe('CliMcpServer', () => {
       vi.spyOn(
         realServer as unknown as CliMcpServerInternals,
         'createServiceManager',
-      ).mockReturnValue(mockServiceManager as unknown as McpServiceManager);
+      ).mockReturnValue(mockServiceManager as unknown as CliToolService);
       await realServer.initialize(mockConfig);
     });
 
@@ -404,7 +405,7 @@ describe('CliMcpServer', () => {
       vi.spyOn(
         localServer as unknown as CliMcpServerInternals,
         'createServiceManager',
-      ).mockReturnValue(mockServiceManager as unknown as McpServiceManager);
+      ).mockReturnValue(mockServiceManager as unknown as CliToolService);
       await localServer.initialize(mockConfig);
       await localServer.start();
 
@@ -430,7 +431,7 @@ describe('CliMcpServer', () => {
       vi.spyOn(
         localServer as unknown as CliMcpServerInternals,
         'createServiceManager',
-      ).mockReturnValue(mockServiceManager as unknown as McpServiceManager);
+      ).mockReturnValue(mockServiceManager as unknown as CliToolService);
       await localServer.initialize(mockConfig);
       (localServer as unknown as CliMcpServerInternals).protocolHandler = null;
       mockServiceManager.getAllTools.mockResolvedValue([
@@ -534,7 +535,7 @@ describe('CliMcpServer', () => {
         'createServiceManager',
       ).mockReturnValue({
         initializeFromConfig: vi.fn().mockRejectedValue(new Error('初始化失败')),
-      } as unknown as McpServiceManager);
+      } as unknown as CliToolService);
 
       await expect(failingServer.initialize(mockConfig)).rejects.toThrow('初始化失败');
 
@@ -556,7 +557,7 @@ describe('CliMcpServer', () => {
       ).mockReturnValue({
         initializeFromConfig: vi.fn().mockRejectedValue(new Error('初始化失败')),
         getServiceStatus: vi.fn().mockReturnValue({}),
-      } as unknown as McpServiceManager);
+      } as unknown as CliToolService);
 
       await expect(failingServer.initialize(mockConfig)).rejects.toThrow('初始化失败');
 

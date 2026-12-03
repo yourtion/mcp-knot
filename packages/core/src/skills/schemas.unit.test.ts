@@ -32,6 +32,21 @@ describe('skills wire schemas', () => {
   });
 
   describe('SkillFrontmatterSchema', () => {
+    it('keeps optional fields absent while preserving ordinary JSON extension data', () => {
+      const input = {
+        ...baseFrontmatter,
+        extension: { enabled: false, count: 0 },
+        metadata: { team: 'local' },
+      };
+      expect(SkillFrontmatterSchema.parse(input)).toBe(input);
+      expect(SkillFrontmatterSchema.parse(input)).not.toHaveProperty('license');
+      expect(SkillFrontmatterSchema.safeParse({ ...input, metadata: { count: 0 } }).success).toBe(
+        false,
+      );
+      expect(SkillFrontmatterSchema.safeParse({ ...input, license: undefined }).success).toBe(
+        false,
+      );
+    });
     it('accepts a name of exactly 64 characters and the optional metadata fields', () => {
       const parsed = SkillFrontmatterSchema.safeParse({
         ...baseFrontmatter,
